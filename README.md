@@ -169,6 +169,10 @@ to a timestamped backup before installing the portable version. A custom target
 can be supplied with `--destination DIR`, and named arguments install a subset:
 `./scripts/install-skills.sh state`.
 
+For audio work, install `$suno-audio-mastering` explicitly with
+`./scripts/install-skills.sh suno-audio-mastering`. It covers mastering generated
+music, including selective vocal and cymbal processing on an authorized GPU host.
+
 Invoke them as `$master-prompt-builder`, `$umbrella-repository-setup`,
 `$cluster-agent-setup`, `$bilingual-documentation`, and `$state`.
 

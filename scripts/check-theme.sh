@@ -40,7 +40,8 @@ RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[0;33m'; NC='\033[0m'
 
 # Файлы, которые красят. Список явный: добавили новый — впишите сюда,
 # иначе его цвета никто не сторожит.
-PAINTED="configs/.vim/colors/digitable.vim
+PAINTED="theme/digitable.html
+configs/.vim/colors/digitable.vim
 configs/.alacritty.toml
 configs/.gitconfig
 configs/.config/tmux/.tmux.conf
@@ -122,10 +123,11 @@ read_palette() {
 # какого-нибудь цвета палитры.
 is_mix() {
     local target="$1" bg="$2" pal="$3"
-    awk -v target="$target" -v bg="$bg" -v ratios="$RATIOS" -v pal="$pal" '
-    function v(s, i) { return strtonum("0x" substr(s, 2 + 2 * i, 2)) }
+    awk -v target="$target" -v bg="$bg" -v ratios="$RATIOS" -v pal="$(printf '%s' "$pal" | tr '\n' ' ')" '
+    function byte_digit(s) { return index("0123456789abcdef", tolower(s)) - 1 }
+    function v(s, i) { return 16 * byte_digit(substr(s, 2 + 2 * i, 1)) + byte_digit(substr(s, 3 + 2 * i, 1)) }
     BEGIN {
-        n = split(ratios, R, " "); m = split(pal, P, "\n")
+        n = split(ratios, R, " "); m = split(pal, P, " ")
         for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) {
             if (length(P[j]) != 7) continue
             s = "#"

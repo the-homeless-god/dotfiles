@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Digitable · Codex & Dark Reader</title>
+<style>
+  :root { color-scheme: dark; font: 17px/1.55 system-ui; background: #0b111a; color: #f5f7fa }
+  main { max-width: 44rem; margin: 6vh auto; padding: 1rem }
+  h1 { font-size: clamp(2.6rem, 8vw, 4.5rem); letter-spacing: -.06em; margin: 0 }
+  h2 { margin: 0; font-size: 1.25rem }
+  section { border: 1px solid #15566a; background: #19212b; border-radius: 1rem; padding: 1.35rem; margin: 1rem 0 }
+  p { color: #9baab8; margin: .5rem 0 1rem }
+  strong, output, a { color: #00e5e5 }
+  button, input::file-selector-button { background: #00e5e5; color: #05080d; border: 0; padding: .65rem 1rem; font: inherit; font-weight: 650; border-radius: .55rem; cursor: pointer }
+  input { max-width: 100% }
+  textarea { display: block; width: 100%; box-sizing: border-box; padding: .7rem; color: inherit; background: #071018; border-radius: .5rem; resize: vertical; margin: 0 0 1rem }
+  output, a { display: block; margin-top: .75rem }
+  [hidden] { display: none }
+</style>
+<main>
+  <strong>CARBON / SOFT</strong>
+  <h1>Digitable</h1>
+  <p>Two local imports. No uploads, browser permissions or account access.</p>
+  <section>
+    <h2>Codex desktop</h2>
+    <p>Settings → Appearance → Dark theme → Import. Paste the entire line. Choose Dark to see it now.</p>
+    <textarea readonly rows="4" id="theme" aria-label="Codex theme"></textarea>
+    <button id="copy">Copy theme</button>
+    <output id="copied"></output>
+  </section>
+  <section>
+    <h2>Dark Reader · Chrome</h2>
+    <p>Export settings from Dark Reader first. Keep the original as a backup. Choose that JSON below, download the result and import it in Dark Reader.</p>
+    <p>This enables Dynamic dark mode by default, including sites with dark themes. Site exceptions, custom themes, automation and sync settings are preserved. Your export can contain private site lists. Keep both files private.</p>
+    <input id="source" type="file" accept=".json" aria-label="Dark Reader settings export">
+    <output id="status"></output>
+    <a id="download" download="Dark-Reader-Digitable.json" hidden>Download Dark-Reader-Digitable.json</a>
+  </section>
+</main>
+<script>
+const surface = '#19212b';
+const ink = '#f5f7fa';
+const accent = '#00e5e5';
+const codex = {
+  codeThemeId: 'codex',
+  theme: {
+    accent, contrast: 50, fonts: {code: null, ui: null}, ink, opaqueWindows: true,
+    semanticColors: {diffAdded: '#7cff6b', diffRemoved: '#ff5b5b', skill: '#00d8ff'},
+    surface
+  },
+  variant: 'dark'
+};
+
+function darkReader(settings) {
+  if (!Array.isArray(settings?.disabledFor) || !Array.isArray(settings.enabledFor) ||
+      typeof settings.theme?.engine !== 'string' || typeof settings.theme.darkSchemeBackgroundColor !== 'string') {
+    throw new Error('Expected a Dark Reader 4.9 settings export.');
+  }
+  return {
+    ...settings, enabled: true, enabledByDefault: true, detectDarkTheme: false,
+    theme: {
+      ...settings.theme, engine: 'dynamicTheme', mode: 1, brightness: 100, contrast: 100, sepia: 0, grayscale: 0,
+      darkColorScheme: 'Default', darkSchemeBackgroundColor: surface, darkSchemeTextColor: ink,
+      scrollbarColor: '#15566a', selectionColor: accent
+    }
+  };
+}
+
+const el = id => document.getElementById(id);
+el('theme').value = 'codex-theme-v1:' + JSON.stringify(codex);
+el('copy').onclick = async () => {
+  el('theme').select();
+  try {
+    await navigator.clipboard.writeText(el('theme').value);
+    el('copied').textContent = 'Copied.';
+  } catch {
+    el('copied').textContent = 'Copy the selected line with ⌘C or Ctrl+C.';
+  }
+};
+el('source').onchange = async event => {
+  const file = event.target.files[0];
+  const link = el('download');
+  if (link.href) URL.revokeObjectURL(link.href);
+  link.hidden = true;
+  el('status').textContent = '';
+  if (!file) return;
+  event.target.disabled = true;
+  try {
+    const settings = darkReader(JSON.parse(await file.text()));
+    const blob = new Blob([JSON.stringify(settings, null, 2)], {type: 'application/json'});
+    link.href = URL.createObjectURL(blob);
+    link.hidden = false;
+  } catch {
+    el('status').textContent = 'Choose a valid Dark Reader 4.9 settings export in JSON format.';
+  } finally {
+    event.target.disabled = false;
+  }
+};
+</script>
+</html>
